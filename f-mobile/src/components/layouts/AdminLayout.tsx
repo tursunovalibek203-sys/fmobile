@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -16,6 +16,7 @@ import {
   TrendingDown,
   BarChart3,
   DollarSign,
+  Database,
 } from 'lucide-react'
 
 interface AdminLayoutProps {
@@ -26,6 +27,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter()
   const [profileOpen, setProfileOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken')
@@ -43,8 +49,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { icon: ShoppingCart, label: 'Savdolar', href: '/admin/sales' },
     { icon: DollarSign, label: 'Kassa', href: '/admin/cashier-register' },
     { icon: TrendingDown, label: 'Qarzdorlar', href: '/admin/debtors' },
-    { icon: TrendingDown, label: 'Xarajatlar', href: '/admin/expenses' },
     { icon: DollarSign, label: 'Dollar Kursi', href: '/admin/exchange-rate' },
+    { icon: Database, label: 'Database', href: '/admin/database' },
   ]
 
   return (
@@ -64,16 +70,19 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
         {/* Menu */}
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-          {menuItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group border border-transparent hover:border-white/20"
-            >
-              <item.icon size={20} className="group-hover:scale-110 transition-transform text-blue-400 group-hover:text-cyan-400" />
-              <span className="font-medium group-hover:text-cyan-300">{item.label}</span>
-            </Link>
-          ))}
+          {menuItems.map((item) => {
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group border border-transparent hover:border-white/20"
+              >
+                <Icon size={20} className="group-hover:scale-110 transition-transform text-blue-400 group-hover:text-cyan-400" />
+                <span className="font-medium group-hover:text-cyan-300">{item.label}</span>
+              </Link>
+            )
+          })}
         </nav>
 
         {/* User Profile */}
@@ -132,17 +141,20 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
             {/* Menu */}
             <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-              {menuItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 border border-transparent hover:border-white/20"
-                >
-                  <item.icon size={20} className="text-blue-400 hover:text-cyan-400" />
-                  <span className="font-medium hover:text-cyan-300">{item.label}</span>
-                </Link>
-              ))}
+              {menuItems.map((item) => {
+                const Icon = item.icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 border border-transparent hover:border-white/20"
+                  >
+                    <Icon size={20} className="text-blue-400 hover:text-cyan-400" />
+                    <span className="font-medium hover:text-cyan-300">{item.label}</span>
+                  </Link>
+                )
+              })}
             </nav>
 
             {/* User Profile */}

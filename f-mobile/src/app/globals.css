@@ -158,3 +158,21 @@ code {
   }
 }
 
+
+
+/* Select dropdown styling */
+select {
+  color-scheme: dark;
+}
+
+select option {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  padding: 8px;
+}
+
+select option:checked {
+  background: linear-gradient(#06b6d4, #06b6d4);
+  background-color: #06b6d4;
+  color: white;
+}

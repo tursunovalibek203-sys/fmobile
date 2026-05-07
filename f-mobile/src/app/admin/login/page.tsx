@@ -24,9 +24,9 @@ export default function AdminLogin() {
         return
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
       
-      const response = await fetch(`${apiUrl}/auth/login`, {
+      const response = await fetch(`${apiUrl}/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -40,11 +40,11 @@ export default function AdminLogin() {
       const data = await response.json()
       console.log('Login response:', { status: response.status, data })
 
-      if (data.success && data.token) {
-        console.log('✓ Login successful, token:', data.token.substring(0, 20) + '...')
-        localStorage.setItem('adminToken', data.token)
+      if (data.success && data.data?.token) {
+        console.log('✓ Login successful, token:', data.data.token.substring(0, 20) + '...')
+        localStorage.setItem('adminToken', data.data.token)
         localStorage.setItem('userRole', 'admin')
-        localStorage.setItem('username', data.user.username)
+        localStorage.setItem('username', data.data.user.username)
         console.log('✓ Token saved to localStorage')
         console.log('Stored token:', localStorage.getItem('adminToken')?.substring(0, 20) + '...')
         router.push('/admin/dashboard')
@@ -164,7 +164,7 @@ export default function AdminLogin() {
             {/* Back Button */}
             <button
               type="button"
-              onClick={() => window.history.back()}
+              onClick={() => router.push('/')}
               className="w-full py-3 rounded-xl font-semibold text-gray-300 hover:text-white border border-white/20 hover:border-white/40 transition-all hover:bg-white/5"
             >
               ← Orqaga qaytish
@@ -180,3 +180,4 @@ export default function AdminLogin() {
     </div>
   )
 }
+

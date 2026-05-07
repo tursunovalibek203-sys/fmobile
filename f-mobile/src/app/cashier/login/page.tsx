@@ -30,9 +30,9 @@ export default function CashierLogin() {
         return
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
       
-      const response = await fetch(`${apiUrl}/auth/login`, {
+      const response = await fetch(`${apiUrl}/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -45,10 +45,10 @@ export default function CashierLogin() {
 
       const data = await response.json()
 
-      if (data.success && data.token) {
+      if (data.success && data.data?.token) {
         // Kassirning filialini backend dan ol
-        const branchId = data.user?.branch?._id || data.user?.branch
-        const branchName = data.user?.branch?.name || 'Filial'
+        const branchId = data.data.user?.branch?._id || data.data.user?.branch
+        const branchName = data.data.user?.branch?.name || 'Filial'
         
         if (!branchId) {
           setError('Kassirga filial tayinlanmagan')
@@ -56,7 +56,7 @@ export default function CashierLogin() {
           return
         }
 
-        localStorage.setItem('cashierToken', data.token)
+        localStorage.setItem('cashierToken', data.data.token)
         localStorage.setItem('userRole', 'cashier')
         localStorage.setItem('branchId', branchId)
         localStorage.setItem('cashierName', username)
@@ -193,3 +193,4 @@ export default function CashierLogin() {
     </div>
   )
 }
+

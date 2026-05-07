@@ -22,14 +22,13 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState({
     totalBranches: 0,
     totalCashiers: 0,
-    totalInventoryValue: 0,
+    totalInventoryValueUSD: 0,
+    totalInventoryValueUZS: 0,
     totalCustomers: 0,
   })
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
-  const [currency, setCurrency] = useState<'USD' | 'UZS'>('USD')
-  const [exchangeRate, setExchangeRate] = useState(12500)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -38,39 +37,18 @@ export default function AdminDashboard() {
         router.push('/')
       } else {
         fetchDashboardData()
-        fetchExchangeRate()
       }
     }
   }, [router, selectedDate])
 
-  const fetchExchangeRate = async () => {
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
-      const response = await fetch(`${apiUrl}/exchange-rate/current`)
-      const data = await response.json()
-      
-      if (data.success && data.data) {
-        setExchangeRate(data.data.rate)
-      }
-    } catch (err) {
-      console.error('Exchange rate fetch error:', err)
-    }
-  }
-
-  const convertPrice = (priceInUsd: number): number => {
-    if (currency === 'USD') return priceInUsd
-    return priceInUsd * exchangeRate
-  }
-
   const formatPrice = (price: number): string => {
-    if (currency === 'USD') return `$${price.toFixed(2)}`
     return `${Math.floor(price).toLocaleString('uz-UZ')} so'm`
   }
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
       const token = localStorage.getItem('adminToken')
       
       // Fetch all data using public endpoints
@@ -96,21 +74,33 @@ export default function AdminDashboard() {
       const productsData = productsJson.data || productsJson || []
       const customersData = customersJson.data || customersJson || []
 
-      // Calculate total inventory value - only count available stock (not used IMEIs)
-      const totalInventoryValue = Array.isArray(productsData) 
-        ? productsData.reduce((sum, product) => {
-            let availableStock = product.stock || 0
-            if (product.imeiList && product.imeiList.length > 0) {
-              availableStock = product.imeiList.filter((item: any) => !item.used).length
-            }
-            return sum + (product.sellPrice * availableStock)
-          }, 0)
-        : 0
+      // Calculate total inventory value - separate USD and UZS
+      let totalInventoryValueUSD = 0
+      let totalInventoryValueUZS = 0
+      
+      if (Array.isArray(productsData)) {
+        productsData.forEach((product) => {
+          let availableStock = product.stock || 0
+          if (product.imeiList && product.imeiList.length > 0) {
+            availableStock = product.imeiList.filter((item: any) => !item.used).length
+          }
+          
+          const sellPrice = product.sellPrice || 0
+          const currency = product.sellCurrency || product.currency || 'USD'
+          
+          if (currency === 'USD') {
+            totalInventoryValueUSD += sellPrice * availableStock
+          } else {
+            totalInventoryValueUZS += sellPrice * availableStock
+          }
+        })
+      }
 
       setStats({
         totalBranches: Array.isArray(branchesData) ? branchesData.length : 0,
         totalCashiers: Array.isArray(cashiersData) ? cashiersData.length : 0,
-        totalInventoryValue: totalInventoryValue,
+        totalInventoryValueUSD: totalInventoryValueUSD,
+        totalInventoryValueUZS: totalInventoryValueUZS,
         totalCustomers: Array.isArray(customersData) ? customersData.length : 0,
       })
 
@@ -143,33 +133,10 @@ export default function AdminDashboard() {
     <AdminLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600/20 to-cyan-600/20 backdrop-blur-sm rounded-2xl p-8 border border-white/10 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-blue-600/20 to-cyan-600/20 backdrop-blur-sm rounded-2xl p-8 border border-white/10">
           <div>
             <h1 className="text-4xl font-black bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent mb-2">Dashboard</h1>
             <p className="text-gray-300">Xush kelibsiz, Admin! Tizimning umumiy ko'rinishi</p>
-          </div>
-          {/* Currency Selector */}
-          <div className="flex gap-2 bg-white/10 border border-white/20 rounded-lg p-1">
-            <button
-              onClick={() => setCurrency('USD')}
-              className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-                currency === 'USD'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/50'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              $
-            </button>
-            <button
-              onClick={() => setCurrency('UZS')}
-              className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-                currency === 'UZS'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/50'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              So'm
-            </button>
           </div>
         </div>
 
@@ -193,13 +160,22 @@ export default function AdminDashboard() {
             <p className="text-xs text-green-300/70">Faol kassirlar</p>
           </div>
 
+          <div className="bg-gradient-to-br from-amber-600/20 to-amber-700/20 backdrop-blur-sm rounded-2xl p-6 border border-amber-500/30 hover:border-amber-500/50 transition-all hover:shadow-lg hover:shadow-amber-500/20">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-gray-300">Dollar Summa</h3>
+              <DollarSign className="w-5 h-5 text-amber-400" />
+            </div>
+            <p className="text-3xl font-black text-amber-300 mb-2">${stats.totalInventoryValueUSD.toFixed(2)}</p>
+            <p className="text-xs text-amber-300/70">Barcha mahsulotlar</p>
+          </div>
+
           <div className="bg-gradient-to-br from-purple-600/20 to-purple-700/20 backdrop-blur-sm rounded-2xl p-6 border border-purple-500/30 hover:border-purple-500/50 transition-all hover:shadow-lg hover:shadow-purple-500/20">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-gray-300">Jami Summa</h3>
+              <h3 className="text-sm font-semibold text-gray-300">So'm Summa</h3>
               <DollarSign className="w-5 h-5 text-purple-400" />
             </div>
-            <p className="text-3xl font-black text-purple-300 mb-2">{formatPrice(convertPrice(stats.totalInventoryValue))}</p>
-            <p className="text-xs text-purple-300/70">Barcha mahsulotlar narxi</p>
+            <p className="text-3xl font-black text-purple-300 mb-2">{formatPrice(stats.totalInventoryValueUZS)}</p>
+            <p className="text-xs text-purple-300/70">Barcha mahsulotlar</p>
           </div>
 
           <div className="bg-gradient-to-br from-red-600/20 to-red-700/20 backdrop-blur-sm rounded-2xl p-6 border border-red-500/30 hover:border-red-500/50 transition-all hover:shadow-lg hover:shadow-red-500/20">
@@ -313,3 +289,4 @@ export default function AdminDashboard() {
     </AdminLayout>
   )
 }
+
